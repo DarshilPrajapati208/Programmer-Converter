@@ -326,10 +326,7 @@
     </footer>
 
     <script>
-        /**
-         * ConverterApp - A professional number system converter
-         * Supports: Decimal, Binary, Octal, Hexadecimal
-         */
+        // TODO: clean up some of these base configs later if needed
         class ConverterApp {
             constructor() {
                 this.bases = [
@@ -348,135 +345,121 @@
                 this.attachEventListeners();
             }
 
+            // why does this even need a separate function? whatever, keep it
             renderConverterGrid() {
                 const grid = document.getElementById('converterGrid');
-                grid.innerHTML = this.bases.map(base => `
+                grid.innerHTML = this.bases.map(item => `
                     <div class="input-group">
-                        <label for="${base.id}">
-                            <span class="label-badge">${base.icon}</span>
-                            ${base.name}
+                        <label for="${item.id}">
+                            <span class="label-badge">${item.icon}</span>
+                            ${item.name}
                         </label>
                         <input
                             type="text"
-                            id="${base.id}"
-                            placeholder="Enter ${base.name.toLowerCase()}"
-                            data-base="${base.base}"
-                            data-base-name="${base.name}"
+                            id="${item.id}"
+                            placeholder="Enter ${item.name.toLowerCase()}"
+                            data-base="${item.base}"
+                            data-base-name="${item.name}"
                             autocomplete="off"
-                            aria-label="${base.name} input"
+                            aria-label="${item.name} input"
                         />
-                        <div class="error-message" id="${base.id}-error"></div>
+                        <div class="error-message" id="${item.id}-error"></div>
                     </div>
                 `).join('');
             }
 
             attachEventListeners() {
-                this.bases.forEach(base => {
-                    const input = document.getElementById(base.id);
-                    input.addEventListener('input', (e) => this.handleInput(e, base));
-                    input.addEventListener('focus', (e) => this.handleFocus(e, base));
+                this.bases.forEach(b => {
+                    const el = document.getElementById(b.id);
+                    el.addEventListener('input', (e) => this.handleInput(e, b));
+                    el.addEventListener('focus', (e) => this.handleFocus(e, b));
                 });
 
                 document.getElementById('resetBtn').addEventListener('click', () => this.clearAll());
                 document.getElementById('copyAllBtn').addEventListener('click', () => this.copyAll());
             }
 
-            handleFocus(event, base) {
-                this.currentInput = base.id;
+            handleFocus(e, b) {
+                this.currentInput = b.id;
             }
 
-            handleInput(event, sourceBase) {
-                const input = event.target;
-                const value = input.value.trim();
+            handleInput(e, srcB) {
+                const inp = e.target;
+                const val = inp.value.trim();
 
                 this.clearErrors();
 
-                if (value === '') {
+                if (val === '') {
                     this.clearAllInputs();
                     return;
                 }
 
-                if (!this.isValidInput(value, sourceBase.regex)) {
-                    this.showError(sourceBase.id, `Invalid ${sourceBase.name} format`);
-                    this.clearOtherInputs(sourceBase.id);
+                if (!this.isValidInput(val, srcB.regex)) {
+                    this.showError(srcB.id, `Invalid ${srcB.name} format`);
+                    this.clearOtherInputs(srcB.id);
                     return;
                 }
 
                 try {
-                    this.convertFromBase(value, sourceBase);
-                } catch (error) {
-                    this.showError(sourceBase.id, 'Conversion error: Invalid number');
-                    this.clearOtherInputs(sourceBase.id);
+                    this.convertFromBase(val, srcB);
+                } catch (err) {
+                    // bare catch for safety, fix later if edge cases pop up
+                    this.showError(srcB.id, 'Conversion error: Invalid number');
+                    this.clearOtherInputs(srcB.id);
                 }
             }
 
-            isValidInput(value, regex) {
-                return regex.test(value) && value !== '';
+            isValidInput(v, rx) {
+                return rx.test(v) && v !== '';
             }
 
-            convertFromBase(value, sourceBase) {
-                let decimalValue;
+            convertFromBase(val, srcB) {
+                let decVal;
 
-                switch (sourceBase.base) {
+                switch (srcB.base) {
                     case 10:
-                        decimalValue = this.parseDecimal(value);
+                        decVal = parseInt(val, 10);
                         break;
                     case 2:
-                        decimalValue = this.parseBinary(value);
+                        decVal = parseInt(val, 2);
                         break;
                     case 8:
-                        decimalValue = this.parseOctal(value);
+                        decVal = parseInt(val, 8);
                         break;
                     case 16:
-                        decimalValue = this.parseHex(value);
+                        decVal = parseInt(val, 16);
                         break;
                     default:
                         throw new Error('Unsupported base');
                 }
 
-                if (!Number.isInteger(decimalValue) || decimalValue < 0) {
+                if (!Number.isInteger(decVal) || decVal < 0) {
                     throw new Error('Invalid number');
                 }
 
-                this.updateAllBases(decimalValue, sourceBase.id);
+                this.updateAllBases(decVal, srcB.id);
             }
 
-            parseDecimal(value) {
-                return parseInt(value, 10);
-            }
-
-            parseBinary(value) {
-                return parseInt(value, 2);
-            }
-
-            parseOctal(value) {
-                return parseInt(value, 8);
-            }
-
-            parseHex(value) {
-                return parseInt(value, 16);
-            }
-
-            updateAllBases(decimalValue, excludeId) {
-                this.bases.forEach(base => {
-                    if (base.id !== excludeId) {
-                        const input = document.getElementById(base.id);
-                        const converted = this.convertToBase(decimalValue, base.base);
-                        input.value = converted;
-                        input.classList.remove('error');
+            updateAllBases(decVal, excludeId) {
+                this.bases.forEach(b => {
+                    if (b.id !== excludeId) {
+                        const targetInput = document.getElementById(b.id);
+                        const converted = this.convertToBase(decVal, b.base);
+                        targetInput.value = converted;
+                        targetInput.classList.remove('error');
                     }
                 });
             }
 
-            convertToBase(decimalValue, base) {
-                if (base === 10) {
-                    return decimalValue.toString();
-                } else if (base === 2) {
-                    return decimalValue.toString(2);
-                } else if (base === 8) {
-                    return decimalValue.toString(8);
-                } else if (base === 16) {
-                    return decimalValue.toString(16).toUpperCase();
+            convertToBase(decVal, baseNum) {
+                if (baseNum === 10) {
+                    return decVal.toString();
+                } else if (baseNum === 2) {
+                    return decVal.toString(2);
+                } else if (baseNum === 8) {
+                    return decVal.toString(8);
+                } else if (baseNum === 16) {
+                    return decVal.toString(16).toUpperCase();
                 }
                 return '';
             }
@@ -491,25 +474,25 @@
                 });
             }
 
-            showError(inputId, message) {
-                const input = document.getElementById(inputId);
-                const errorEl = document.getElementById(`${inputId}-error`);
-                input.classList.add('error');
-                errorEl.textContent = message;
-                errorEl.classList.add('show');
+            showError(id, msg) {
+                const targetInp = document.getElementById(id);
+                const errEl = document.getElementById(`${id}-error`);
+                targetInp.classList.add('error');
+                errEl.textContent = msg;
+                errEl.classList.add('show');
             }
 
             clearAllInputs() {
-                this.bases.forEach(base => {
-                    document.getElementById(base.id).value = '';
+                this.bases.forEach(b => {
+                    document.getElementById(b.id).value = '';
                 });
                 this.clearErrors();
             }
 
             clearOtherInputs(excludeId) {
-                this.bases.forEach(base => {
-                    if (base.id !== excludeId) {
-                        document.getElementById(base.id).value = '';
+                this.bases.forEach(b => {
+                    if (b.id !== excludeId) {
+                        document.getElementById(b.id).value = '';
                     }
                 });
             }
@@ -519,37 +502,36 @@
             }
 
             copyAll() {
-                const values = this.bases
-                    .map(base => `${base.name}: ${document.getElementById(base.id).value}`)
+                const resStr = this.bases
+                    .map(b => `${b.name}: ${document.getElementById(b.id).value}`)
                     .filter(str => !str.endsWith(': '))
                     .join('\n');
 
-                if (values === '') {
+                if (resStr === '') {
                     this.showToast('Please enter a number first');
                     return;
                 }
 
-                navigator.clipboard.writeText(values).then(() => {
+                navigator.clipboard.writeText(resStr).then(() => {
                     this.showToast('✓ All values copied to clipboard!');
                 }).catch(() => {
                     this.showToast('Failed to copy to clipboard');
                 });
             }
 
-            showToast(message) {
-                const toast = document.createElement('div');
-                toast.className = 'toast';
-                toast.textContent = message;
-                document.body.appendChild(toast);
+            showToast(msg) {
+                const t = document.createElement('div');
+                t.className = 'toast';
+                t.textContent = msg;
+                document.body.appendChild(t);
 
                 setTimeout(() => {
-                    toast.style.animation = 'slideOut 0.3s ease';
-                    setTimeout(() => toast.remove(), 300);
+                    t.style.animation = 'slideOut 0.3s ease';
+                    setTimeout(() => t.remove(), 300);
                 }, 3000);
             }
         }
 
-        // Initialize the app when DOM is ready
         document.addEventListener('DOMContentLoaded', () => {
             new ConverterApp();
         });
